@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💌 Siz uchun xabar bor...</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--rose:#e8435a;--gold:#c9963a;--dark:#1a0a0f;--glass:rgba(255,255,255,0.1)}
+body{min-height:100vh;overflow:hidden;font-family:'Lato',sans-serif;color:#fff;position:relative}
+body.theme-rose{background:radial-gradient(ellipse at 30% 20%,#3d0a15 0%,#1a0a0f 60%,#0d0509 100%)}
+body.theme-night{background:radial-gradient(ellipse at 50% 0%,#0a0a2e 0%,#050510 60%,#000005 100%)}
+body.theme-garden{background:radial-gradient(ellipse at 40% 30%,#0d2a0a 0%,#081508 60%,#030803 100%)}
+canvas#bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+
+.expired-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;background:rgba(0,0,0,.85);backdrop-filter:blur(20px)}
+.expired-screen h2{font-family:'Cormorant Garamond',serif;font-size:2rem;color:#f7a8b5;margin-bottom:1rem}
+.expired-screen p{color:rgba(255,255,255,.5);font-size:.9rem}
+
+.envelope-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;padding:1rem}
+.envelope{width:min(360px,90vw);cursor:pointer;user-select:none;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.env-body{background:linear-gradient(145deg,#8b1a2e,#5a0d1c);border-radius:4px 4px 16px 16px;padding:2.5rem 2rem;text-align:center;border:1px solid rgba(255,255,255,.15);position:relative}
+.env-flap{width:0;height:0;border-left:180px solid transparent;border-right:180px solid transparent;border-top:80px solid #6d1323;margin:0 auto;position:relative;top:2px}
+.env-seal{position:absolute;top:-1.2rem;left:50%;transform:translateX(-50%);width:40px;height:40px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 0 20px rgba(201,150,58,.6)}
+.env-hint{color:rgba(255,255,255,.5);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;margin-top:.5rem}
+.env-from{color:rgba(255,255,255,.7);font-size:.9rem;margin-top:.4rem;font-style:italic}
+
+.letter-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;padding:1rem;opacity:0;pointer-events:none;transition:opacity .6s;overflow-y:auto}
+.letter-wrap.show{opacity:1;pointer-events:all}
+.letter{width:min(440px,92vw);background:rgba(255,252,248,.04);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:2rem;text-align:center;margin:auto}
+.letter .to{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:.8rem}
+.letter .greeting{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:300;font-style:italic;color:#f7c5cf;line-height:1.3;margin-bottom:1rem}
+.letter .msg{color:rgba(255,255,255,.75);font-size:.92rem;line-height:1.7;margin-bottom:1.5rem}
+.question{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400;color:#f7c5cf;margin-bottom:1.2rem;font-style:italic;line-height:1.3}
+
+.pick-section{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:1.2rem;margin-bottom:1.2rem;text-align:left}
+.pick-section .sec-title{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:.8rem}
+.pick-input{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:.65rem .9rem;color:#fff;font-family:'Lato',sans-serif;font-size:.88rem;outline:none;transition:border-color .2s;color-scheme:dark}
+.pick-input:focus{border-color:var(--rose)}
+
+.btns{display:flex;justify-content:center;align-items:center;gap:1rem;min-height:52px}
+#yesBtn{padding:.75rem 2.2rem;background:linear-gradient(135deg,var(--rose),#c02040);border:none;border-radius:12px;color:#fff;cursor:pointer;font-family:'Cormorant Garamond',serif;font-size:1.15rem;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 20px rgba(232,67,90,.4)}
+#yesBtn:hover{transform:scale(1.05);box-shadow:0 8px 30px rgba(232,67,90,.5)}
+#noBtn{padding:.7rem 1.8rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;color:rgba(255,255,255,.7);font-size:.92rem;cursor:pointer}
+#noBtn.running{position:fixed;z-index:9999;transition:left .15s,top .15s}
+
+.accepted{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;padding:2rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .6s}
+.accepted.show{opacity:1;pointer-events:all}
+.accepted h2{font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:300;font-style:italic;color:#f7c5cf;margin-bottom:.8rem}
+.accepted .sub{color:rgba(255,255,255,.6);font-size:.9rem;margin-bottom:2rem}
+.accepted .details-big{background:rgba(255,255,255,.06);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:1.5rem 2rem;max-width:360px;width:100%}
+.accepted .det-row{display:flex;align-items:center;gap:.8rem;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.accepted .det-row:last-child{border-bottom:none}
+.accepted .det-row .ico{font-size:1.2rem;width:28px;text-align:center}
+.accepted .det-row .info{text-align:left}
+.accepted .det-row .info .l{font-size:.7rem;color:rgba(255,255,255,.4)}
+.accepted .det-row .info .v{font-size:.9rem;color:#fff}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:49}
+</style>
+</head>
+<body class="theme-rose">
+<canvas id="bg"></canvas>
+<canvas id="confetti"></canvas>
+
+<div class="expired-screen" id="expiredScreen" style="display:none">
+  <h2>💔 Vaqt o'tdi</h2>
+  <p>Bu taklif linki endi amal qilmaydi</p>
+</div>
+
+<div class="envelope-wrap" id="envelopeWrap">
+  <div class="envelope" onclick="openLetter()">
+    <div class="env-flap"></div>
+    <div class="env-body">
+      <div class="env-seal">💌</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:rgba(255,255,255,.8);margin-bottom:.5rem">Siz uchun...</div>
+      <div class="env-from" id="envFrom"></div>
+    </div>
+    <div class="env-hint">Ochish uchun bosing</div>
+  </div>
+</div>
+
+<div class="letter-wrap" id="letterWrap">
+  <div class="letter">
+    <div class="to" id="letterTo"></div>
+    <div class="greeting" id="letterGreeting"></div>
+    <div class="msg" id="letterMsg"></div>
+    <div class="question">Men bilan uchrashuvga chiqasizmi?</div>
+    <div class="pick-section">
+      <div class="sec-title">Sana va vaqtni tanlang</div>
+      <input class="pick-input" type="datetime-local" id="pickDate">
+    </div>
+    <div class="btns">
+      <button id="yesBtn" onclick="acceptDate()">Ha, albatta! 💗</button>
+      <button id="noBtn">Yo'q</button>
+    </div>
+  </div>
+</div>
+
+<div class="accepted" id="acceptedScreen">
+  <h2>Ajoyib! 🥰</h2>
+  <div class="sub" id="acceptedSub"></div>
+  <div class="details-big" id="acceptedDetails"></div>
+</div>
+
+<script>
+emailjs.init('mQNae_Y5SxHezMDX6');
+
+const hash=location.hash.slice(1);
+let data=null;
+try{data=JSON.parse(decodeURIComponent(escape(atob(hash))))}catch(e){}
+
+if(!data){
+  document.getElementById('expiredScreen').style.display='flex';
+}else if(data.expiry>0&&Date.now()-data.created>data.expiry*3600000){
+  document.getElementById('expiredScreen').style.display='flex';
+}else{
+  init();
+}
+
+function init(){
+  document.body.className='theme-'+(data.theme||'rose');
+  startBg(data.bgEffect||'hearts');
+  document.getElementById('envFrom').textContent=data.sName+' dan 💌';
+  document.getElementById('letterTo').textContent='Aziz '+data.rName;
+  document.getElementById('letterGreeting').textContent=data.sName+' sizni taklif qilmoqda';
+  document.getElementById('letterMsg').textContent=data.msg||'Siz bilan birga vaqt o\'tkazishni juda xohlayman 🌹';
+
+  const noBtn=document.getElementById('noBtn');
+  let running=false;
+
+  function startRunning(){
+    if(running)return;
+    running=true;
+    // get current position, switch to fixed
+    const rect=noBtn.getBoundingClientRect();
+    noBtn.classList.add('running');
+    noBtn.style.left=rect.left+'px';
+    noBtn.style.top=rect.top+'px';
+    moveNoBtn();
+  }
+
+  function moveNoBtn(){
+    const bw=noBtn.offsetWidth||110;
+    const bh=noBtn.offsetHeight||44;
+    const minX=window.innerWidth*0.15;
+    const maxX=window.innerWidth*0.85-bw;
+    const minY=window.innerHeight*0.15;
+    const maxY=window.innerHeight*0.85-bh;
+    noBtn.style.left=(minX+Math.random()*(maxX-minX))+'px';
+    noBtn.style.top=(minY+Math.random()*(maxY-minY))+'px';
+  }
+
+  noBtn.addEventListener('mouseover',()=>{startRunning();moveNoBtn()});
+  noBtn.addEventListener('touchstart',e=>{e.preventDefault();startRunning();moveNoBtn()});
+}
+
+function openLetter(){
+  document.getElementById('envelopeWrap').style.display='none';
+  document.getElementById('letterWrap').classList.add('show');
+}
+
+function acceptDate(){
+  const pickDate=document.getElementById('pickDate').value;
+  if(!pickDate){alert('Iltimos, sana va vaqtni tanlang!');return}
+  const fmt=new Date(pickDate).toLocaleString('uz-UZ',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('letterWrap').classList.remove('show');
+  const as=document.getElementById('acceptedScreen');
+  as.classList.add('show');
+  document.getElementById('acceptedSub').textContent=data.sName+' xursand bo\'ladi! 🎉';
+  document.getElementById('acceptedDetails').innerHTML=`
+    <div class="det-row"><div class="ico">📅</div><div class="info"><div class="l">Sana va vaqt</div><div class="v">${fmt}</div></div></div>
+    <div class="det-row"><div class="ico">📍</div><div class="info"><div class="l">Joy</div><div class="v">${data.place||'—'}</div></div></div>
+    <div class="det-row"><div class="ico">👤</div><div class="info"><div class="l">Kim bilan</div><div class="v">${data.sName}</div></div></div>
+  `;
+  launchConfetti();
+  if(data.sEmail){
+    emailjs.send('service_tgfu3vc','template_s5xft2p',{
+      to_email:data.sEmail,sender_name:data.sName,recipient_name:data.rName,
+      meeting_date:fmt,meeting_place:data.place||'—',message:data.msg||''
+    }).catch(err=>console.log('EmailJS error:',err));
+  }
+}
+
+function startBg(effect){
+  const c=document.getElementById('bg');const cx=c.getContext('2d');
+  c.width=window.innerWidth;c.height=window.innerHeight;
+  window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight});
+  const pts=[];
+  for(let i=0;i<55;i++){pts.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*7+2,vx:(Math.random()-.5)*.3,vy:Math.random()*.4+.15,op:Math.random()*.4+.05,rot:Math.random()*Math.PI*2,vr:.008})}
+  const colors=effect==='stars'?['#fff','#ffd700','#f7c5cf']:effect==='petals'?['#f4a0b0','#f7c5cf','#fce4e8']:['#e8435a','#f7a8b5','#fce4e8'];
+  function drawP(pt,i){
+    cx.save();cx.translate(pt.x,pt.y);cx.rotate(pt.rot);cx.globalAlpha=pt.op;cx.fillStyle=colors[i%colors.length];
+    if(effect==='stars'){cx.beginPath();for(let j=0;j<5;j++){const a=j*Math.PI*2/5-Math.PI/2,b=a+Math.PI/5;j===0?cx.moveTo(Math.cos(a)*pt.r,Math.sin(a)*pt.r):cx.lineTo(Math.cos(a)*pt.r,Math.sin(a)*pt.r);cx.lineTo(Math.cos(b)*pt.r*.4,Math.sin(b)*pt.r*.4)}cx.closePath();cx.fill();}
+    else if(effect==='petals'){cx.beginPath();cx.ellipse(0,0,pt.r*.5,pt.r*1.5,0,0,Math.PI*2);cx.fill();}
+    else{cx.beginPath();cx.moveTo(0,pt.r*.3);cx.bezierCurveTo(0,0,-pt.r,0,-pt.r,pt.r*.3);cx.bezierCurveTo(-pt.r,pt.r*.6,0,pt.r*.9,0,pt.r);cx.bezierCurveTo(0,pt.r*.9,pt.r,pt.r*.6,pt.r,pt.r*.3);cx.bezierCurveTo(pt.r,0,0,0,0,pt.r*.3);cx.fill();}
+    cx.restore();
+  }
+  function loop(){cx.clearRect(0,0,c.width,c.height);pts.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;if(p.y>c.height+20)p.y=-20;if(p.x<-20)p.x=c.width+20;if(p.x>c.width+20)p.x=-20;drawP(p,i)});requestAnimationFrame(loop)}
+  loop();
+}
+
+function launchConfetti(){
+  const c=document.getElementById('confetti');const cx=c.getContext('2d');
+  c.width=window.innerWidth;c.height=window.innerHeight;
+  const pieces=[];const cols=['#e8435a','#f7c5cf','#c9963a','#fff','#f4a0b0','#ffd700'];
+  for(let i=0;i<150;i++){pieces.push({x:Math.random()*c.width,y:-20,w:Math.random()*10+4,h:Math.random()*6+3,color:cols[Math.floor(Math.random()*cols.length)],vx:(Math.random()-.5)*4,vy:Math.random()*4+2,rot:Math.random()*Math.PI*2,vr:(Math.random()-.5)*.15,op:1})}
+  let frame=0;
+  function drop(){cx.clearRect(0,0,c.width,c.height);pieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.vy+=.05;if(frame>120)p.op=Math.max(0,p.op-.01);cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=p.op;cx.fillStyle=p.color;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore()});frame++;if(frame<250)requestAnimationFrame(drop);else cx.clearRect(0,0,c.width,c.height)}
+  drop();
+}
+</script>
+</body>
+</html>
